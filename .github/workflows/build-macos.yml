@@ -1,4 +1,4 @@
-﻿name: Build macOS app
+name: Build macOS app
 
 on:
   workflow_dispatch:
@@ -48,16 +48,16 @@ jobs:
 
       - name: Ad-hoc sign app
         run: |
-          APP="$PWD/simple_live_app/build/macos/Build/Products/Release/simple_live_app.app"
-          if [ ! -d "$APP" ]; then echo "missing $APP"; ls -R simple_live_app/build/macos/Build/Products | head -50; exit 1; fi
+          APP=$(find "$PWD/simple_live_app/build/macos/Build/Products/Release" -maxdepth 1 -type d -name '*.app' -print -quit)
+          echo "APP=$APP"
+          if [ -z "$APP" ] || [ ! -d "$APP" ]; then echo "app bundle not found"; ls -la simple_live_app/build/macos/Build/Products/Release; exit 1; fi
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --strict "$APP" && echo "codesign ok"
-          "$APP/Contents/MacOS/simple_live_app" --help >/dev/null 2>&1 || true
 
       - name: Package zip
         run: |
-          cd simple_live_app/build/macos/Build/Products/Release
-          ditto -c -k --sequesterRsrc --keepParent simple_live_app.app "$GITHUB_WORKSPACE/SimpleLive-1.11.7-macos.zip"
+          APP=$(find "$PWD/simple_live_app/build/macos/Build/Products/Release" -maxdepth 1 -type d -name '*.app' -print -quit)
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$GITHUB_WORKSPACE/SimpleLive-1.11.7-macos.zip"
           ls -l "$GITHUB_WORKSPACE/SimpleLive-1.11.7-macos.zip"
 
       - name: Upload artifact
